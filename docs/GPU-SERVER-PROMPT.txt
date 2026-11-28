@@ -1,0 +1,151 @@
+SUPERSEDED - do not send this file.
+It asks for 640x480 frames and per-instance masks, both of which are wrong.
+Send docs/GPU-EXPORT-BRIEF.txt instead.
+Kept only as a record of what was first asked.
+
+========================================================================
+
+TASK: Export MantaNet model predictions as static files. Read-only export task.
+Do NOT build a web app, an API, or a UI. Do NOT modify the training code or checkpoint.
+
+CONTEXT
+MantaNet is a multi-task CNN from an undergrad thesis: ConvNeXt-S backbone, three
+colour-corrected input streams (RGB, red-channel compensation, Shades of Gray), FPN,
+TOOD detection head over 20 JODD classes, Semantic FPN segmentation head over 21 logits.
+Plain PyTorch. Reports AP 52.98 / mIoU 58.78 on the JODD test split. A web console
+displays its output and currently runs on placeholder data. Replace that with real output.
+The console machine has no GPU, so everything is computed once, here, and exported static.
+
+THE MOST IMPORTANT RULE
+Reuse the evaluation script that produced AP 52.98 / mIoU 58.78. Import its preprocessing,
+its forward call and its post-processing. Do NOT write fresh resize, normalization, score
+or NMS logic. Rewriting any of it silently degrades output, and the console would then
+display results worse than the thesis claims with no error to warn anyone. Find the eval
+entry point FIRST and build the export around it. If you cannot find it, stop and say so
+rather than reconstructing it from the paper.
+
+Reference settings (if your eval script disagrees, IT is right - note the discrepancy):
+  input canvas    480 x 640 as (H, W), i.e. 640 wide, 480 tall
+  normalization   ImageNet mean [123.675, 116.28, 103.53] std [58.395, 57.12, 57.375]
+  interpolation   bilinear for images, nearest for masks
+  score           sqrt(classification score x alignment probability)
+  classes         20 detection, 21 segmentation logits (20 + background)
+
+DELIVERABLE 1 - predictions.json
+A JSON array. 6 to 10 frames. Exactly this structure:
+
+[
+  {
+    "id": "JODD-01",
+    "scene": "Sediment plain",
+    "image": "JODD-01.jpg",
+    "synthetic": false,
+    "instances": [
+      { "cls": 7, "conf": 0.9412, "box": [0.1703, 0.5021, 0.3094, 0.2333],
+        "share": 5.81, "polygon": [[0.18,0.51],[0.22,0.50],[0.27,0.53],[0.20,0.61]] }
+    ]
+  }
+]
+
+  id         string  your frame label, JODD-01, JODD-02, ...
+  scene      string  2-3 words, e.g. "Sediment plain", "Rock outcrop", "Open water"
+  image      string  FILENAME ONLY, no path, matching the file you hand over
+  synthetic  bool    always false
+  cls        int     JODD class id 1-20, matching the COCO category_id
+  conf       float   0-1, four decimals
+  box        array   [x, y, w, h] as FRACTIONS of the frame, origin top-left.
+                     NOT PIXELS. Convert: x_frac = x_px / 640, y_frac = y_px / 480.
+                     x + w <= 1 and y + h <= 1.
+  share      float   percent of the whole frame this instance's mask covers (5.81 = 5.81%)
+  polygon    array   optional but wanted: the mask outline, same fractions. See below.
+
+Sort each frame's instances by conf descending.
+Export every instance scoring >= 0.05. Do NOT pre-filter at 0.5 - the console has its own
+threshold slider and needs the low-scoring instances to filter.
+
+POLYGONS
+The console draws masks as a semi-transparent overlay and isolates one instance at a time,
+so it needs outlines, not bitmaps. Per instance, take the largest contour and simplify:
+
+  import cv2, numpy as np
+  def mask_to_polygon(mask, W=640, H=480, max_points=60):
+      m = (mask.astype(np.uint8) > 0).astype(np.uint8)
+      contours, _ = cv2.findContours(m, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+      if not contours: return None
+      c = max(contours, key=cv2.contourArea)
+      eps = 0.002 * cv2.arcLength(c, True)
+      while len(c) > max_points and eps < 0.05 * cv2.arcLength(c, True):
+          c = cv2.approxPolyDP(c, eps, True); eps *= 1.5
+      if len(c) < 3: return None
+      return [[round(float(p[0][0])/W, 4), round(float(p[0][1])/H, 4)] for p in c]
+
+Needs: pip install opencv-python-headless  (or use skimage.measure.find_contours)
+If polygons prove difficult, OMIT the field - the console then draws boxes only, which is
+acceptable. NEVER fabricate a polygon shape.
+
+DELIVERABLE 2 - the frame images
+One file per entry. Exactly 640 x 480 px. JPEG quality 90 or PNG. Filename identical to
+the "image" field. Flat directory, no subfolders. RAW frames with NO annotations drawn on
+them - the console draws boxes and masks itself.
+
+Frame choice:
+  - TEST SPLIT ONLY. Never training frames; a panelist may ask.
+  - Variety: crowded seabed, open water, rock background, one with the "machine" class,
+    one with a rare tail class.
+  - Include ONE frame the model visibly gets wrong, and say what is wrong with it.
+    Explaining a failure is worth more at a defence than ten clean frames.
+
+DELIVERABLE 3 - class_names.json
+The manuscript names only 14 of the 20 classes, so the console shows six as "Class 10" to
+"Class 15". Open the JODD COCO annotation JSON, read its "categories" array, hand back all
+20 ids and names exactly as spelled there - do not title-case, pluralise or tidy them:
+
+  { "1": "machine", "2": "fish", "3": "coral/sea-anemone", ... }
+
+The COCO JSON is the authority on BOTH ids and names. If its ids are 0-indexed, or if the
+model's output indices differ from the COCO category ids, say so explicitly and give the
+mapping. That off-by-one silently mislabels every box in the UI.
+
+SELF-CHECK BEFORE HANDING BACK - run this and report the actual output
+
+  import json, os
+  from PIL import Image
+  preds = json.load(open("predictions.json")); names = json.load(open("class_names.json"))
+  assert isinstance(preds, list) and 6 <= len(preds) <= 10, f"{len(preds)} frames"
+  assert len(names) == 20, f"{len(names)} class names"
+  for f in preds:
+      assert os.path.exists(f["image"]), f"missing {f['image']}"
+      assert Image.open(f["image"]).size == (640, 480), f"{f['image']} wrong size"
+      assert f["instances"], f"{f['id']} empty"
+      for i in f["instances"]:
+          x, y, bw, bh = i["box"]
+          assert all(0 <= v <= 1 for v in (x, y, bw, bh)), f"{f['id']} box not fractional"
+          assert x + bw <= 1.001 and y + bh <= 1.001, f"{f['id']} box overflows"
+          assert 1 <= i["cls"] <= 20 and 0 <= i["conf"] <= 1 and 0 <= i["share"] <= 100
+          if i.get("polygon"):
+              assert len(i["polygon"]) >= 3
+              assert all(0 <= p[0] <= 1 and 0 <= p[1] <= 1 for p in i["polygon"])
+      c = [i["conf"] for i in f["instances"]]
+      assert c == sorted(c, reverse=True), f"{f['id']} not sorted by score"
+  print(f"PASS - {len(preds)} frames, {sum(len(f['instances']) for f in preds)} instances, "
+        f"{sum(1 for f in preds for i in f['instances'] if i.get('polygon'))} with polygons")
+
+The most common failure is pixel boxes left as pixels. Any box value above 1.0 means the
+conversion was missed. Also draw the boxes onto one frame with PIL and LOOK at it - if they
+do not sit on the organisms, the convention is wrong, likely [x1,y1,x2,y2] exported where
+[x,y,w,h] was asked for.
+
+HAND BACK
+  1. predictions.json
+  2. the 6-10 images, 640x480, unannotated
+  3. class_names.json
+
+And report:
+  - the script you ran, and WHICH eval/inference functions you reused
+  - the checkpoint filename and any config needed to load it
+  - the self-check output above
+  - whether model output indices match COCO category ids, or how they map
+  - which frame is the deliberate failure case, and what it gets wrong
+  - any discrepancy between your eval script and the reference settings
+  - whether the frames carry a visible JAMSTEC copyright watermark
+  - anything you could not produce, and why

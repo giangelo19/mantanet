@@ -1,0 +1,62 @@
+# Source list for the cslab01 box image. Edit this, then regenerate the pinned,
+# hash-checked requirements-box.txt with:
+#
+#     powershell -File scripts/make-wheelhouse.ps1 -PyTag 312
+#
+# WHAT THE BASE IMAGE ALREADY HAS, confirmed by scripts/box-check.sh on 2026-11-28
+# against pytorch/pytorch:2.12.1-cuda13.2-cudnn9-runtime (Python 3.12.3):
+#
+#     torch 2.12.1+cu132   torchvision 0.27.1+cu132   numpy 2.4.6   pillow 12.2.0
+#
+# Those must NOT be listed here and must NOT be reinstalled:
+#
+#   - torch is a CUDA build. A pip wheel over it silently breaks GPU access, which is
+#     the single most expensive mistake available in this project.
+#   - numpy and pillow are the versions the acceptance test passed on. A resolver is
+#     free to move them, and nothing in the output would say so.
+#
+# They are kept out two ways: -Exclude in make-wheelhouse.ps1 drops them from the
+# generated manifest even when they arrive as somebody's dependency, and the install in
+# Dockerfile.box uses --no-deps so pip cannot pull them in sideways.
+
+fastapi
+uvicorn
+python-multipart
+
+# NOT uvicorn[standard]. The extra pulls uvloop, httptools and watchfiles, which are
+# compiled, platform specific, and buy nothing: one worker serving one local browser
+# over a loopback socket is not waiting on the event loop.
+
+# REQUIRED, despite the "web layer only" idea. adapter.py line 100 imports cv2 and uses
+# cv2.resize INTER_LINEAR as the eval path's verbatim preprocessing step. box-check.sh
+# showed the base image ships NO opencv at all, which is why the old manual procedure
+# had to `pip install opencv-python-headless` into the container on every restart.
+# Headless, not opencv-python: the full build drags in GUI libraries (libGL, GTK) that
+# a container with no display cannot use and that are not installed anyway.
+# Its only dependency is numpy, which the base image already provides.
+opencv-python-headless
+
+# ---------------------------------------------------------------------------
+# THE MODEL CODE'S OWN DEPENDENCIES.
+#
+# These are not "web layer" at all. They are what the pinned notebook's `%%module src.*`
+# cells import, enumerated on 2026-11-28 by extracting every import in the notebook and
+# testing it against the built image. The base PyTorch runtime image ships none of them.
+#
+# They were never written down before because the old procedure installed into the
+# long-lived Jupyter container, which had accumulated them from training sessions. The
+# recorded pip line mentions none of these. A fresh image has only what is named here,
+# which is the point of a fresh image, and also why this list had to be measured rather
+# than remembered.
+# ---------------------------------------------------------------------------
+
+# src.data.coco_dataset: `from pycocotools import mask as mask_utils`, and the COCO
+# reader for the JODD annotations.
+pycocotools
+
+# Used by the model code; resolved with its dependencies so --no-deps has the full set.
+scipy
+
+# The backbone registry the notebook builds through. The ConvNeXt-S weights themselves
+# come from the local file in /workspace/gian/weights, not from a download.
+timm

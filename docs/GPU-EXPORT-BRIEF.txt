@@ -1,0 +1,256 @@
+TASK: Export MantaNet predictions as static files for the web console.
+Read-only export. Do NOT build a web app, an API or a UI. Do NOT modify the training
+code, the notebook or the checkpoint.
+
+This brief SUPERSEDES any earlier one. An earlier brief asked for 640x480 frames and
+per-instance masks; both were wrong and you corrected them. Those corrections have been
+adopted in the console, and the contract below is what the app now actually reads. Where
+this disagrees with anything you were sent before, this wins.
+
+
+CONTEXT
+
+MantaNet: ConvNeXt-S trunk, three colour-corrected streams (rgb, redcomp, grayworld)
+fused by a 1x1 conv at C2, FPN P2-P7, TOOD detection head over 20 JODD classes, Semantic
+FPN head over 21 logits. Plain PyTorch. Reported AP 0.5298 +/- 0.0018, mIoU 0.5878, mean
+of three seeds.
+
+A React console displays its output. It currently runs on hand-authored placeholder
+frames and says so on screen. Your export replaces them with real model output. The
+machine that serves the console has NO GPU, so everything is computed once, by you, and
+shipped as static files.
+
+
+CHECKPOINT (from your own earlier brief; restated so this stands alone)
+
+  run dir   outputs/c2f_CNNONLY_lossw_fixed_73_convnexts_mosaicquad_ann1102_rfs_rarecp_simple_aug_s1/
+  weights   checkpoints/best.pth      (best epoch 35; selection = bbox AP + mIoU)
+  scores    test AP 0.5297 / mIoU 0.5835   (seed 1, nearest the n=3 mean)
+  notebook  notebooks/mantanet/mantanet_v20_marinenet_cnnonly.ipynb
+  config    ARM_LOSSW=fixed_73  ARM_HEAD=dual  ARM_CNN_ARCH=convnext_s
+            ARM_SPACES=(rgb, redcomp, grayworld)  ARM_BRANCHES=True
+            ARM_MULTICOLOR=False  ARM_ANN=11-02-26  ARM_MOSAIC_MODE=quadrant
+            ARM_MOSAIC=0.5  ARM_RFS=True  ARM_CP=0.5  ARM_SIMPLE=True  ARM_SEED=1
+  anns      data/ann_11-02-26/test_11-02-26.json  (md5 33ab8067ab6a61eb9c80f550aab2148e)
+
+  Do NOT use docs/FINAL_MODEL.md as a reference; it describes an older model (0.5/0.5
+  loss weights, 09-19-26 annotations, AP 0.5181). Do NOT use the 09-19-26 or 10-17-26
+  annotation sets; about half the test masks differ.
+
+  SANITY GATE: before exporting anything, re-score this checkpoint on the full test split
+  using the reused eval function. It must reproduce AP 0.5297 / mIoU 0.5835 within 0.001.
+  If it does not, STOP and report rather than exporting.
+
+
+THE MOST IMPORTANT RULE
+
+Reuse the notebook's own eval path: its dataset and preprocessing, its forward call, and
+its post-processing (the function that calls decode_detections / decode_semantic and maps
+labels back with label2cat). Exec the notebook's definition cells and import them, the
+same way scripts/eval_test_*.py do. Do NOT write fresh resize, normalisation, score or
+NMS logic. A hand-rolled copy degrades the output silently, and the console would then
+display results worse than the thesis claims with nothing to warn anyone.
+
+If you cannot find the eval path, STOP and say so rather than reconstructing it.
+
+
+DELIVERABLE 1 - predictions.json
+
+A JSON array of 6 to 10 frames. These key names are what the app reads; use them exactly.
+If your exporter naturally emits snake_case, say so in your report and keep it consistent
+rather than hand-editing.
+
+[
+  {
+    "id": "JODD-01",
+    "scene": "Sediment plain",
+    "image": "JODD-01.jpg",
+    "sourceFile": "<file_name from the JODD test JSON>",
+    "width": 480,
+    "height": 360,
+    "synthetic": false,
+    "instances": [
+      { "cls": 14, "conf": 0.9412, "box": [0.1703, 0.5021, 0.3094, 0.2333] }
+    ],
+    "semantic": [
+      { "cls": 14, "share": 5.81,
+        "polygons": [ [[0.18,0.51],[0.22,0.50],[0.27,0.53],[0.20,0.61]] ] }
+    ]
+  }
+]
+
+FRAME FIELDS
+  id          string  JODD-01, JODD-02, ...
+  scene       string  two or three words, shown as a caption: "Sediment plain",
+                      "Rock outcrop", "Open water", "Lander and sediment"
+  image       string  FILENAME ONLY, no path, matching the file you hand over
+  sourceFile  string  the frame's file_name in the JODD test JSON, for traceability
+  width       int     NATIVE frame width in pixels
+  height      int     NATIVE frame height in pixels
+  synthetic   bool    always false
+
+INSTANCE FIELDS  (detection output; sorted by conf descending; every conf >= 0.05)
+  cls   int    JODD COCO category_id, 1-20, via label2cat (NOT label+1)
+  conf  float  0-1, four decimals
+  box   array  [x, y, w, h] as FRACTIONS of the NATIVE frame, origin top-left
+
+SEMANTIC FIELDS  (segmentation output; one entry per class present in the predicted map,
+                  background excluded; sorted by share descending)
+  cls       int    JODD COCO category_id, 1-20
+  share     float  percent of the frame predicted as this class (5.81 means 5.81%)
+  polygons  array  outer contours of that class's region, same fractions; drop
+                   components under 0.05% of the frame
+
+Do NOT pre-filter detections at 0.5. The console has its own threshold slider and needs
+the low-scoring instances for it to do anything.
+
+
+TWO THINGS THAT SILENTLY BREAK THIS
+
+1. FRACTIONS OF THE NATIVE FRAME. JODD frames are natively 480x360, 480x270 or 480x320.
+   The model sees them stretched to 640x480, but the eval code maps predictions back to
+   the original size. Divide by the frame's OWN width and height. NEVER divide by 640 or
+   480. The console renders at several sizes, which is why fractions and not pixels.
+
+2. SEGMENTATION IS PER CLASS, NOT PER INSTANCE. The head is Semantic FPN: one class label
+   per pixel. There is no per-object mask. Do not clip the semantic map to boxes to fake
+   per-instance masks, and do not emit a per-instance mask area. Detection and
+   segmentation are two separate layers in the JSON above, and the console draws them as
+   two separate layers.
+
+
+POLYGONS
+
+Take the predicted semantic map at NATIVE resolution (the same upsampling the eval code
+uses to score mIoU against the native-size masks), then per class:
+
+  import cv2, numpy as np
+  def class_polygons(mask, W, H, max_points=60, min_frac=0.0005):
+      m = (mask > 0).astype(np.uint8)
+      cs, _ = cv2.findContours(m, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+      out = []
+      for c in cs:
+          if cv2.contourArea(c) < min_frac * W * H: continue
+          eps = 0.002 * cv2.arcLength(c, True)
+          while len(c) > max_points and eps < 0.05 * cv2.arcLength(c, True):
+              c = cv2.approxPolyDP(c, eps, True); eps *= 1.5
+          if len(c) >= 3:
+              out.append([[round(float(p[0][0])/W, 4), round(float(p[0][1])/H, 4)]
+                          for p in c])
+      return out
+
+Needs: pip install opencv-python-headless   (or skimage.measure.find_contours)
+
+If polygons prove difficult, omit "semantic" entirely. The console then draws boxes only,
+which is an acceptable outcome, and it will NOT invent a mask shape over a real frame.
+NEVER fabricate polygons.
+
+
+DELIVERABLE 2 - the frame images
+
+One file per entry, at the frame's NATIVE size. No resize, no stretch, no padding.
+JPEG quality 90 or PNG. Filename identical to the "image" field. Flat directory, no
+subfolders. RAW frames with NOTHING drawn on them; the console draws boxes and masks.
+
+FRAME CHOICE
+  - TEST SPLIT ONLY (test_11-02-26.json). Never train or val. A panelist may ask.
+  - Only frames that have annotations in the test JSON.
+  - Variety: a crowded seabed, open water, a rock background, one containing "machine",
+    and one containing a rare tail class.
+  - Include at least one 480x270 (16:9) frame. The console handles mixed aspect ratios
+    and this is the only way to exercise that with real data.
+  - Include ONE frame the model visibly gets wrong, and say in your report what is wrong
+    with it. Being able to show and explain a failure is worth more at a defence than ten
+    clean frames.
+
+Optional but useful: ground_truth.json in the same shape, without "conf", taken from
+data/ann_11-02-26/test_11-02-26.json.
+
+
+DELIVERABLE 3 - confirm the class mapping
+
+You already supplied the 20 names and they are now in the console. This is a
+confirmation, not a discovery. Verify each line against the COCO "categories" array and
+report any correction:
+
+  1 machine          2 shrimp          3 crab           4 squat-lobster
+  5 sea-spider       6 fish            7 shark          8 ray
+  9 squid           10 octopus        11 coral/sea-anemone  12 jellyfish
+ 13 comb-jelly      14 sea-cucumber   15 urchin        16 starfish
+ 17 crinoid         18 ragworm        19 tunicate      20 sponge
+
+Also confirm explicitly: model output indices are 0-19 (cat2label = enumerate(sorted
+category ids)), semantic map value 0 is background, and the exported "cls" values are
+COCO category ids 1-20 after label2cat. An off-by-one here mislabels every box in the UI
+with no visible error.
+
+
+SELF-CHECK - run this and report the actual output
+
+  import json, os
+  from PIL import Image
+
+  preds = json.load(open("predictions.json"))
+  assert isinstance(preds, list) and 6 <= len(preds) <= 10, f"{len(preds)} frames"
+  for f in preds:
+      assert os.path.exists(f["image"]), f"missing {f['image']}"
+      assert Image.open(f["image"]).size == (f["width"], f["height"]), f"{f['id']} size"
+      assert f["synthetic"] is False
+      assert f["instances"], f"{f['id']} has no instances"
+      for i in f["instances"]:
+          x, y, w, h = i["box"]
+          assert all(0 <= v <= 1 for v in (x, y, w, h)), f"{f['id']} box not fractional"
+          assert x + w <= 1.001 and y + h <= 1.001, f"{f['id']} box overflows frame"
+          assert 1 <= i["cls"] <= 20, f"{f['id']} bad class id {i['cls']}"
+          assert 0.05 <= i["conf"] <= 1, f"{f['id']} score outside floor"
+      c = [i["conf"] for i in f["instances"]]
+      assert c == sorted(c, reverse=True), f"{f['id']} instances not sorted"
+      sem = f.get("semantic", [])
+      for s in sem:
+          assert 1 <= s["cls"] <= 20 and 0 < s["share"] <= 100
+          for poly in s.get("polygons", []):
+              assert len(poly) >= 3
+              assert all(0 <= p[0] <= 1 and 0 <= p[1] <= 1 for p in poly)
+      assert sum(s["share"] for s in sem) <= 100.01, f"{f['id']} shares exceed 100"
+      shares = [s["share"] for s in sem]
+      assert shares == sorted(shares, reverse=True), f"{f['id']} semantic not sorted"
+  print(f"PASS - {len(preds)} frames, "
+        f"{sum(len(f['instances']) for f in preds)} instances, "
+        f"{sum(len(f.get('semantic', [])) for f in preds)} class regions")
+
+The most common failure is pixel coordinates left as pixels. Any box value above 1.0
+means the conversion to fractions was missed.
+
+VISUAL CHECK (required): for two frames, one 4:3 and one 16:9, draw the boxes and the
+class polygons onto the native image with PIL using the exported fractions multiplied by
+the native size. Save as check_*.png OUTSIDE the hand-back folder, and look at them.
+Boxes must sit on the organisms. A box shrunk toward the top-left means 640 or 480 was
+used as the divisor. A box covering the wrong extent means [x1,y1,x2,y2] was exported
+where [x,y,w,h] was asked for.
+
+
+HAND BACK
+
+  1. predictions.json
+  2. the 6-10 images, native size, unannotated
+  3. the class-mapping confirmation
+  4. (optional) ground_truth.json
+
+And report:
+  - the exact script you ran, and WHICH notebook functions you reused
+  - the sanity-gate re-score against AP 0.5297 / mIoU 0.5835
+  - the self-check output, and the check_*.png paths
+  - the index mapping for both heads, confirmed against label2cat
+  - which frame is the deliberate failure case, and what it gets wrong
+  - any discrepancy between the eval code and this brief
+  - whether the frames carry a visible JAMSTEC watermark
+  - anything you could not produce, and why
+
+
+ONE QUESTION, IF YOU CAN ANSWER IT CHEAPLY
+
+The manuscript's Chapter 3 says the third colour stream is "Shades of Gray" with
+Minkowski p = 6, but the config says grayworld, and the author has confirmed gray-world
+is what was trained. If the grayworld function is visible in the codebase, say what it
+actually computes: a Minkowski p-norm, and with which p, or a plain per-channel mean.
+This settles a correction the author needs to make to the manuscript.

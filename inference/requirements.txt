@@ -1,0 +1,15 @@
+# torch is intentionally NOT pinned and is NOT listed below. Install the build
+# that matches the host:
+#   CPU host .... pip install torch --index-url https://download.pytorch.org/whl/cpu
+#   CUDA host ... install NOTHING. A GPU container (e.g. the pytorch/pytorch
+#                 CUDA image) already ships a CUDA build, and pip installing a
+#                 torch wheel over it silently breaks GPU access.
+fastapi>=0.110,<1.0
+uvicorn[standard]>=0.29,<1.0
+# pillow is capped below the next MAJOR only. Do NOT tighten this to <12: the GPU
+# container ships 12.2.0, that is the version the acceptance test passed on, and a
+# tighter cap makes `pip install -r` downgrade a working Pillow for no reason.
+pillow>=10.3,<13
+numpy>=1.26,<3
+opencv-python-headless>=4.9,<5
+python-multipart>=0.0.9

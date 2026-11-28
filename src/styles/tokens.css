@@ -1,0 +1,107 @@
+/* MantaNet design tokens.
+   One dark neutral ramp, tinted cool toward deep water, plus a single bio-lume cyan accent.
+   The surfaces stay quiet on purpose: the colour in this product belongs to the dive
+   frames and their overlays, which is the one thing worth looking at. */
+
+:root{
+  /* Surfaces: page, raised panel, control, active step. One ramp, no hue shifts. */
+  --abyss:#090f14;
+  --hull:#10171d;
+  --hull-2:#161e25;
+  --hull-3:#1e272f;
+
+  /* Borders: hairlines from the ink colour, 6-11% so they read as edges, not as lines */
+  --line:rgba(230,237,242,.11);
+  --line-soft:rgba(230,237,242,.06);
+
+  /* Text: exactly three roles */
+  --ink:#e6edf2;
+  --ink-2:#9fb0bc;
+  --ink-3:#6d7e8b;
+
+  /* The one accent. Marks the primary action, the current selection, and the single
+     figure that matters in a chart. Nowhere else. */
+  --accent:#3fc8e4;
+  --accent-hover:#63d6ee;
+  --accent-deep:#14526a;
+  --on-accent:#04131a;
+
+  /* Neutral bar fill, for every series member that is not the one being highlighted */
+  --steel:#3a4a55;
+
+  /* Semantic only: a verified fact and a caution. Never decoration. */
+  --good:#4cc98a;
+  --warn:#e0b445;
+  --good-border:rgba(76,201,138,.32);
+  --good-tint:rgba(76,201,138,.1);
+  --warn-border:rgba(224,180,69,.3);
+  --warn-tint:rgba(224,180,69,.1);
+
+  /* Translucent accent fills for the selected control and the active drop target */
+  --accent-tint:rgba(63,200,228,.1);
+  --accent-tint-soft:rgba(63,200,228,.08);
+  --accent-tint-faint:rgba(63,200,228,.06);
+  --accent-tint-strong:rgba(63,200,228,.22);
+
+  /* Page chrome */
+  --bar-bg:rgba(9,15,20,.88);
+  /* Dims the page behind a dialog. Dark enough that the dialog is unambiguously modal,
+     light enough that the frame underneath is still recognisable. */
+  --scrim:rgba(4,10,14,.74);
+
+  /* Canvas surfaces: the frame's own backing and the slug chip laid over it */
+  --canvas-bg:#04101a;
+  --caption-bg:rgba(4,16,26,.82);
+
+  /* Spacing: a true 4px scale. Every margin, padding, gap and fixed height is one of
+     these, or another multiple of 4. A 2px step is allowed only inside a small control. */
+  --s-1:4px;
+  --s-2:8px;
+  --s-3:12px;
+  --s-4:16px;
+  --s-5:20px;
+  --s-6:24px;
+  --s-7:32px;
+  --s-8:48px;
+  --s-9:64px;
+
+  /* Type: one size per step, no half pixels */
+  --t-1:11px;
+  --t-2:12px;
+  --t-3:13px;
+  --t-4:14px;
+  --t-5:15px;
+  --t-6:17px;
+  --t-7:20px;
+  --t-8:26px;
+  --t-9:32px;
+
+  /* Radius: inner = outer minus the padding between them, never below 4 */
+  --r-sm:6px;
+  --r-md:8px;
+  --r-lg:12px;
+  --r-xl:14px;
+  --r-pill:999px;
+
+  /* Fonts: sans for prose, mono for every figure and identifier, display for headings */
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+  --sans:"IBM Plex Sans",system-ui,-apple-system,Segoe UI,sans-serif;
+  --display:"Archivo","IBM Plex Sans",system-ui,sans-serif;
+
+  /* Motion: one curve, two durations. Short for feedback, longer for things that enter. */
+  --ease:cubic-bezier(.2,.6,.3,1);
+  --dur-1:120ms;
+  --dur-2:200ms;
+
+  /* Sticky header height, and the offset the console rail hangs from */
+  --bar-h:64px;
+  --rail-top:calc(var(--bar-h) + var(--s-6));
+
+  /* How tall the console stage may get. The frame is the one thing worth looking at, so
+     it has to be on screen when the page opens rather than below the fold: this is the
+     vertical budget left after the sticky header, the stage toolbar and
+     the progress row. The floor keeps it usable on a short laptop screen. */
+  --stage-max-h:max(280px,calc(100vh - 300px));
+
+  color-scheme:dark;
+}

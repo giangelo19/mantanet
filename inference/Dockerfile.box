@@ -1,0 +1,126 @@
+# Dockerfile.box: the MantaNet inference API as it runs on cslab01.
+#
+# NOT a replacement for ./Dockerfile, which targets a HuggingFace Space: that one starts
+# FROM python:3.11-slim and installs its own torch, which is exactly the wrong thing to do
+# on a box whose GPU matters. Keep both.
+#
+# Plain Dockerfile syntax only: no BuildKit heredocs, no `--mount`, no `# syntax=` line.
+# The build steps that need real Python live in inference/box/*.py and are COPYed in.
+# cslab01's Docker version is one of the facts scripts/box-check.sh still has to report,
+# and a Dockerfile that needs BuildKit 1.4 would fail on an older daemon with a parse
+# error that looks like a bug in this file.
+#
+# THE SHAPE OF THIS IMAGE, and why it is almost empty:
+#
+#   base layer    the training image, unchanged. It owns torch (a CUDA build),
+#                 torchvision, numpy, opencv and pillow. This file adds nothing to that
+#                 set, and asserts at build time that it did not disturb it.
+#   web layer     fastapi, uvicorn, python-multipart and their closure, installed
+#                 --no-deps --require-hashes so pip cannot reach past the manifest and
+#                 "upgrade" a tensor library on the way past.
+#   no app code   app.py, contract.py, adapter.py and the pinned notebook are MOUNTED
+#                 read-only at run time, not copied in. That is deliberate: adapter.py is
+#                 the only file anyone edits, so mounting it means an edit does not need a
+#                 rebuild, while :ro means the container cannot write to the shared
+#                 workspace it is reading the checkpoint out of.
+#
+# Build (from the BUNDLE ROOT, not from inference/, because the wheelhouse is a sibling):
+#
+#     docker build -f inference/Dockerfile.box \
+#       --build-arg BASE_IMAGE="$BOX_TRAINING_IMAGE" \
+#       -t mantanet-api:box .
+#
+# scripts/serve.sh does this for you and reads BOX_TRAINING_IMAGE from box.env.
+
+# BASE_IMAGE has no default on purpose. No document in this repo records the training
+# image's name; scripts/box-check.sh prints it (`docker images`, and the container's
+# .Config.Image). A default here would be a guess that silently built the wrong thing.
+ARG BASE_IMAGE
+FROM ${BASE_IMAGE}
+
+# Repeated after FROM because an ARG declared before FROM is out of scope afterwards.
+ARG BASE_IMAGE
+ARG PIP_OFFLINE=1
+# Optional belt and braces: if box-check.sh reported these, pass them and the build also
+# checks the base image is the one you think it is. Empty means "only check that the
+# install changed nothing", which is the check that actually matters.
+ARG EXPECT_TORCH=
+ARG EXPECT_NUMPY=
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    MANTANET_API_PORT=8001
+
+LABEL org.opencontainers.image.title="MantaNet inference API (cslab01)" \
+      org.opencontainers.image.base.name="${BASE_IMAGE}"
+
+# ---------------------------------------------------------------------------
+# 1. Record what the base image shipped, BEFORE touching pip.
+# ---------------------------------------------------------------------------
+COPY inference/box/record-base-versions.py /tmp/record-base-versions.py
+RUN python3 /tmp/record-base-versions.py
+
+# ---------------------------------------------------------------------------
+# 2. The web layer.
+#
+# --no-deps         pip installs the manifest and nothing else. requirements-box.txt is
+#                   already the full closure (scripts/make-wheelhouse.ps1 resolved it
+#                   with dependencies ON), so nothing is missing, and a new transitive
+#                   dependency in a future release cannot slip in behind a pinned version.
+# --require-hashes  turns the manifest into a contract, and forces every entry to be
+#                   pinned with ==, so there is no resolver left to surprise anyone.
+# --no-cache-dir    keeps the layer small and stops a stale wheel being reused.
+#
+# PIP_OFFLINE=1 installs from the wheelhouse that travelled in the bundle. Set it to 0 to
+# use the container's index instead; the hashes are identical either way, so the two
+# paths cannot diverge. docs/guide.md section 4 records that it is still unclear whether the
+# box can reach PyPI, which is why both work.
+#
+# --break-system-packages is probed rather than assumed: the recorded working install
+# needed it (a Debian style externally managed interpreter), but a base image built
+# around a plain virtualenv would reject the flag outright.
+# ---------------------------------------------------------------------------
+COPY inference/requirements-box.txt /tmp/requirements-box.txt
+COPY wheelhouse /tmp/wheelhouse
+
+RUN set -eu; \
+    BSP=""; \
+    if python3 -m pip install --help 2>/dev/null | grep -q -- "--break-system-packages"; then \
+        BSP="--break-system-packages"; \
+    fi; \
+    if [ "${PIP_OFFLINE}" = "1" ]; then \
+        echo "installing the web layer OFFLINE from /tmp/wheelhouse"; \
+        ls -1 /tmp/wheelhouse/*.whl >/dev/null 2>&1 || { \
+            echo "FAIL: PIP_OFFLINE=1 but /tmp/wheelhouse holds no wheels."; \
+            echo "      Run scripts/make-wheelhouse.ps1 on the laptop, rebuild the"; \
+            echo "      bundle, or build with --build-arg PIP_OFFLINE=0 to use an index."; \
+            exit 1; }; \
+        SRC="--no-index --find-links=/tmp/wheelhouse"; \
+    else \
+        echo "installing the web layer from the configured package index"; \
+        SRC=""; \
+    fi; \
+    python3 -m pip install --no-cache-dir --no-deps --require-hashes ${BSP} ${SRC} \
+        -r /tmp/requirements-box.txt; \
+    rm -rf /tmp/wheelhouse /tmp/requirements-box.txt
+
+# ---------------------------------------------------------------------------
+# 3. The assert this whole file exists for. See the script's own docstring.
+# ---------------------------------------------------------------------------
+COPY inference/box/assert-base-versions.py /tmp/assert-base-versions.py
+RUN EXPECT_TORCH="${EXPECT_TORCH}" EXPECT_NUMPY="${EXPECT_NUMPY}" \
+    python3 /tmp/assert-base-versions.py \
+    && rm -f /tmp/assert-base-versions.py /tmp/record-base-versions.py
+
+# The code and the data arrive as read-only mounts, so this directory is empty in the
+# image and uvicorn's `app:app` resolves only once the container is run correctly. A
+# container started without the mounts fails fast, which is better than booting a service
+# with no model and leaving /health to explain it later.
+WORKDIR /workspace/inference
+
+# One worker: app.py serialises inference behind a threading.Lock, so a second worker
+# would load a second copy of the weights onto a GPU that is shared with training.
+# 127.0.0.1 together with --network host means the host's loopback and nothing else: the
+# box has other users and this service has no authentication.
+# --no-access-log because the only client is one local browser, and the log is noise.
+CMD ["sh", "-c", "exec uvicorn app:app --host 127.0.0.1 --port ${MANTANET_API_PORT:-8001} --workers 1 --no-access-log"]

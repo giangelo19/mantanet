@@ -1,0 +1,89 @@
+/* MantaNet console: element-level styles and page layout.
+   Layout idea: instrument chrome at top, a 280px control rail beside a canvas stage. */
+
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0;background:var(--abyss);color:var(--ink);
+  font:400 var(--t-5)/1.6 var(--sans);
+}
+h1,h2,h3{font-family:var(--display);font-weight:500;line-height:1.15;text-wrap:balance;margin:0}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.wrap{max-width:1180px;margin:0 auto;padding:0 var(--s-7)}
+/* The console only. 1180px is a measure chosen for prose, and three columns inside it
+   left the frame about 500px wide — smaller than the thumbnails it replaced. An
+   instrument panel is not prose, so it gets its own width; both containers stay centred,
+   so the wider one reads as deliberate rather than as a misalignment. */
+.wrap.wide{max-width:1480px}
+
+/* Section eyebrow. Sentence case: the old tracked uppercase rendered mIoU as MIOU. */
+.eyebrow{font-family:var(--mono);font-size:var(--t-2);color:var(--ink-3)}
+
+/* chrome */
+header.bar{position:sticky;top:0;z-index:20;background:var(--bar-bg);backdrop-filter:blur(10px);border-bottom:1px solid var(--line-soft)}
+.bar-in{max-width:1180px;margin:0 auto;padding:var(--s-3) var(--s-7);display:flex;align-items:center;gap:var(--s-4);flex-wrap:wrap}
+
+/* overview hero: text on the left, one real frame with its real overlay on the right */
+section.hero{padding:var(--s-8) 0 var(--s-7)}
+.hero h1{font-size:clamp(34px,5.4vw,56px);font-weight:600;letter-spacing:-.02em;margin:var(--s-3) 0 var(--s-4)}
+.hero .btn,.hero-split .btn{margin-top:var(--s-6)}
+/* Emphasis by colour, never by italic. */
+.hero h1 em,.hero-split h1 em{font-style:normal;color:var(--accent)}
+
+.hero-split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:var(--s-8);align-items:center;padding:var(--s-8) 0 var(--s-7)}
+.hero-split .hero-copy{min-width:0}
+.hero-split h1{font-size:clamp(34px,4vw,52px);font-weight:600;letter-spacing:-.02em;margin:var(--s-3) 0 var(--s-4)}
+.hero-figure{min-width:0;display:flex;flex-direction:column;gap:var(--s-3)}
+.hero-figure .canvas-box{border-color:var(--line)}
+/* Two lines, like the readout under an instrument: what this is, then its numbers. */
+.hero-cap{display:grid;gap:var(--s-1);font-size:var(--t-2);color:var(--ink-3)}
+.hero-cap .hero-cap-k{color:var(--ink-2)}
+.hero-cap .hero-cap-n{display:flex;gap:var(--s-2);flex-wrap:wrap;font-family:var(--mono);font-variant-numeric:tabular-nums}
+.hero-cap .hero-cap-n .sep{opacity:.5}
+
+section.band{padding:var(--s-8) 0;border-top:1px solid var(--line-soft)}
+.sec-head{display:flex;align-items:baseline;gap:var(--s-4);margin-bottom:var(--s-5);flex-wrap:wrap}
+.sec-head h2{font-size:var(--t-8);letter-spacing:-.015em}
+.cols{display:grid;gap:var(--s-4)}
+.cols.c2{grid-template-columns:repeat(auto-fit,minmax(288px,1fr))}
+.cols.c3{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.cols.c4{grid-template-columns:repeat(auto-fit,minmax(168px,1fr))}
+
+/* "About this work": the explanation keeps its own reading measure on the left and the two
+   measured results sit beside it, so neither the prose nor the small print stretches across the band. */
+.stat-lead{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:var(--s-4);margin-bottom:var(--s-4)}
+.about-split{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:var(--s-8);align-items:start}
+.about-split .lead{max-width:none}
+.about-split .stat-lead{grid-template-columns:minmax(0,1fr);margin-bottom:var(--s-3)}
+
+footer.foot{border-top:1px solid var(--line-soft);padding:var(--s-6) 0 var(--s-8);color:var(--ink-3);font-size:var(--t-3)}
+
+/* Doubled class selectors below keep these overrides winning over the
+   single-class rules in components.css regardless of import order. */
+/* Two columns: the frame keeps its controls beside it, and the instructions move below.
+   A returning user wants the stage and the sliders adjacent; the steps are read once. */
+@media (max-width:1239px){
+  .console.console{grid-template-columns:minmax(0,1fr) 296px;grid-template-areas:"stage tune" "guide guide"}
+  .rail-guide.rail-guide{position:static;display:grid;grid-template-columns:repeat(auto-fit,minmax(248px,1fr));align-items:start}
+}
+@media (max-width:900px){
+  .console.console{grid-template-columns:minmax(0,1fr);grid-template-areas:"stage" "tune" "guide"}
+  .rail.rail{position:static}
+  .compare.compare{grid-template-columns:minmax(0,1fr)}
+  .bar-row.bar-row{grid-template-columns:104px minmax(0,1fr) 48px}
+  /* Stack in reading order: the visual comes after the copy and its actions. */
+  .hero-split.hero-split{grid-template-columns:minmax(0,1fr);gap:var(--s-6);padding-top:var(--s-7)}
+  .about-split.about-split{grid-template-columns:minmax(0,1fr);gap:var(--s-6)}
+  .about-split .stat-lead{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+}
+@media (max-width:560px){
+  .wrap{padding:0 var(--s-4)}
+  .bar-in{padding-left:var(--s-4);padding-right:var(--s-4);gap:var(--s-2) var(--s-3)}
+  .hero h1,.hero-split h1{font-size:clamp(28px,7vw,34px)}
+  .cols.c2,.cols.c3,.cols.c4{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}

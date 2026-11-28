@@ -1,0 +1,38 @@
+{
+  "name": "mantanet-console",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "MantaNet Detection and Segmentation Console - CMSC 199.2 undergraduate thesis, UP Tacloban",
+  "scripts": {
+    "start": "node scripts/dev-all.mjs",
+    "dev": "vite",
+    "dev:api": "node scripts/dev-api.mjs",
+    "tunnel": "node scripts/tunnel.mjs",
+    "build": "vite build",
+    "preview": "vite preview",
+    "lint": "echo \"no linter configured\" && exit 0",
+    "smoke": "esbuild scripts/smoke.jsx --bundle --platform=node --format=cjs --jsx=automatic --outfile=.smoke.cjs --log-level=error && node .smoke.cjs",
+    "canvas-check": "node scripts/canvas-check.mjs",
+    "verify": "npm run build && npm run smoke && npm run canvas-check && npm run api-check",
+    "api-check": "esbuild scripts/api-check.mjs --bundle --platform=node --format=cjs --outfile=.api-check.cjs --log-level=error && node .api-check.cjs",
+    "shoot": "node scripts/shoot.mjs",
+    "interact": "node scripts/interact.mjs",
+    "upload-check": "node scripts/upload-check.mjs",
+    "wheelhouse": "powershell -ExecutionPolicy Bypass -File scripts/make-wheelhouse.ps1",
+    "bundle": "node scripts/make-bundle.mjs",
+    "serve:web": "node scripts/serve-web.mjs",
+    "overflow": "node scripts/overflow.mjs",
+    "verify:browser": "node scripts/shoot.mjs && node scripts/interact.mjs && node scripts/upload-check.mjs"
+  },
+  "dependencies": {
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "react-router-dom": "^6.26.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.3.1",
+    "puppeteer-core": "^25.18.1",
+    "vite": "^5.4.0"
+  }
+}

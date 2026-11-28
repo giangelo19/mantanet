@@ -1,0 +1,65 @@
+JODD-01  instances service 100 / reference 100
+   cls 16 vs 16  conf 0.9276 vs 0.9276  box err 0.00px
+   cls 16 vs 16  conf 0.9235 vs 0.9235  box err 0.00px
+   cls 16 vs 16  conf 0.8760 vs 0.8760  box err 0.04px
+   cls 16 vs 16  conf 0.8495 vs 0.8495  box err 0.00px
+   cls 14 vs 14  conf 0.8462 vs 0.8462  box err 0.00px
+   cls 16 vs 16  conf 0.7999 vs 0.7999  box err 0.00px
+   cls 16 vs 16  conf 0.7391 vs 0.7392  box err 0.00px
+   cls 16 vs 16  conf 0.7064 vs 0.7064  box err 0.00px
+   cls 16 vs 16  conf 0.6918 vs 0.6918  box err 0.00px
+   cls 16 vs 16  conf 0.6595 vs 0.6595  box err 0.00px
+   cls 16 vs 16  conf 0.4452 vs 0.4452  box err 0.00px
+   cls 16 vs 16  conf 0.3899 vs 0.3899  box err 0.00px
+   cls 16 vs 16  conf 0.3221 vs 0.3221  box err 0.00px
+   cls 16 vs 16  conf 0.3132 vs 0.3132  box err 0.00px
+   cls 16 vs 16  conf 0.3119 vs 0.3119  box err 0.00px
+   cls 16 vs 16  conf 0.3062 vs 0.3062  box err 0.00px
+   semantic cls 14: share 3.13 vs 3.13
+   semantic cls 16: share 5.83 vs 5.83
+JODD-02  instances service 100 / reference 100
+   cls  3 vs  3  conf 0.9406 vs 0.9406  box err 0.00px
+   cls 11 vs 11  conf 0.8912 vs 0.8912  box err 0.00px
+   cls 16 vs 16  conf 0.8079 vs 0.8079  box err 0.00px
+   cls 16 vs 16  conf 0.7919 vs 0.7920  box err 0.00px
+   cls 16 vs 16  conf 0.7368 vs 0.7368  box err 0.00px
+   cls 16 vs 16  conf 0.7004 vs 0.7004  box err 0.00px
+   cls 16 vs 16  conf 0.4442 vs 0.4442  box err 0.00px
+   semantic cls  3: share 3.07 vs 3.07
+   semantic cls 11: share 4.12 vs 4.12
+   semantic cls 16: share 1.63 vs 1.63
+JODD-03  instances service 18 / reference 18
+   cls  3 vs  3  conf 0.9575 vs 0.9575  box err 0.00px
+   cls  1 vs  1  conf 0.7282 vs 0.7282  box err 0.00px
+   cls  1 vs  1  conf 0.6316 vs 0.6316  box err 0.00px
+   semantic cls  1: share 11.67 vs 11.67
+   semantic cls  3: share 1.93 vs 1.93
+JODD-04  instances service 9 / reference 9
+   cls 18 vs 18  conf 0.9264 vs 0.9264  box err 0.00px
+   cls  1 vs  1  conf 0.7928 vs 0.7929  box err 0.04px
+   cls  1 vs  1  conf 0.4644 vs 0.4644  box err 0.00px
+   semantic cls  1: share 7.30 vs 7.30
+   semantic cls 18: share 1.32 vs 1.32
+JODD-05  instances service 9 / reference 9
+   cls  6 vs  6  conf 0.9103 vs 0.9103  box err 0.00px
+   cls  1 vs  1  conf 0.7414 vs 0.7414  box err 0.00px
+   cls  1 vs  1  conf 0.6620 vs 0.6620  box err 0.00px
+   semantic cls  1: share 7.51 vs 7.51
+   semantic cls  6: share 0.65 vs 0.65
+JODD-06  instances service 2 / reference 2
+   cls  7 vs  7  conf 0.9181 vs 0.9181  box err 0.03px
+   semantic cls  7: share 0.76 vs 0.76
+JODD-07  instances service 32 / reference 32
+   cls  8 vs  8  conf 0.9135 vs 0.9135  box err 0.03px
+   cls  1 vs  1  conf 0.7403 vs 0.7402  box err 0.00px
+   semantic cls  1: share 9.39 vs 9.39
+   semantic cls  8: share 3.86 vs 3.86
+JODD-08  instances service 19 / reference 19
+   cls 10 vs 10  conf 0.9139 vs 0.9139  box err 0.00px
+   cls 10 vs 10  conf 0.8373 vs 0.8373  box err 0.00px
+   semantic cls 10: share 5.28 vs 5.28
+   semantic cls 11: share 0.00 vs 0.00
+   semantic cls 12: share 0.00 vs 0.00
+   semantic cls 20: share 0.27 vs 0.27
+worst: {'conf': 0.00010000000000010001, 'box': 0.035999999999996035, 'share': 0.0046000000000001595}
+PASS

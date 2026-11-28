@@ -1,0 +1,255 @@
+/* MantaNet console: component-level classes. */
+
+.lead{font-size:var(--t-6);color:var(--ink-2);max-width:62ch}
+.lead b{color:var(--ink);font-weight:inherit}
+.todo{color:var(--warn);border-bottom:1px dotted var(--warn);font-family:var(--mono);font-size:.93em;cursor:help}
+
+/* chrome */
+.brand{display:flex;align-items:center;gap:var(--s-2);font-family:var(--display);font-weight:600;letter-spacing:-.01em;font-size:var(--t-6)}
+nav.links{display:flex;gap:var(--s-1);margin-left:auto}
+nav.links a{padding:var(--s-2) var(--s-3);border-radius:var(--r-md);color:var(--ink-2);font-size:var(--t-4);transition:background var(--dur-1) var(--ease),color var(--dur-1) var(--ease)}
+nav.links a:hover{background:var(--hull-2);color:var(--ink);text-decoration:none}
+nav.links a[aria-current="page"]{background:var(--hull-3);color:var(--ink)}
+
+/* surfaces */
+.panel{background:var(--hull);border:1px solid var(--line-soft);border-radius:var(--r-xl)}
+.panel-h{padding:var(--s-3) var(--s-4);border-bottom:1px solid var(--line-soft);display:flex;align-items:center;gap:var(--s-2);flex-wrap:wrap}
+/* A panel-level control sits at the far end of the header row, beside the thing it acts on. */
+.panel-h .act{margin-left:auto}
+.panel-h h3{font-size:var(--t-4);letter-spacing:0}
+.panel-b{padding:var(--s-4)}
+.pill{font-family:var(--mono);font-size:var(--t-1);padding:2px var(--s-2);border-radius:var(--r-pill);border:1px solid var(--line);color:var(--ink-2);white-space:nowrap}
+.pill.on{border-color:var(--accent-deep);background:var(--accent-tint);color:var(--accent)}
+.pill.good{border-color:var(--good-border);background:var(--good-tint);color:var(--good)}
+.pill.warn{border-color:var(--warn-border);background:var(--warn-tint);color:var(--warn)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--s-2);padding:var(--s-3) var(--s-4);border-radius:var(--r-md);border:1px solid var(--line);background:var(--hull-2);cursor:pointer;font-weight:500;font-size:var(--t-4);transition:background var(--dur-1) var(--ease),border-color var(--dur-1) var(--ease)}
+.btn:hover{background:var(--hull-3)}
+.btn:active{transform:scale(.985)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:500}
+.btn.primary:hover{background:var(--accent-hover)}
+/* One step below primary: accent, but outlined rather than filled. For the action that
+   starts the task when a different action finishes it — the console's "Choose photo" and
+   "Predict" are both real actions, and only one of them can own the solid accent. Same
+   treatment as `.pill.on`, so it is a shade the interface already speaks. */
+.btn.accent{border-color:var(--accent-deep);background:var(--accent-tint);color:var(--accent)}
+.btn.accent:hover{background:var(--accent-tint-strong);border-color:var(--accent)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn:disabled:active{transform:none}
+.btn.sm{padding:var(--s-1) var(--s-3);font-size:var(--t-3)}
+
+/* overview */
+.meta-row{display:flex;gap:var(--s-2);flex-wrap:wrap;margin-top:var(--s-6);padding-top:var(--s-5);border-top:1px solid var(--line-soft)}
+.tile{background:var(--hull);border:1px solid var(--line-soft);border-radius:var(--r-lg);padding:var(--s-4)}
+.tile .k{font-family:var(--mono);font-size:var(--t-2);color:var(--ink-3)}
+.tile .v{font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:var(--t-8);margin-top:var(--s-1);letter-spacing:0}
+.tile .s{font-size:var(--t-3);color:var(--ink-3);margin-top:var(--s-1)}
+/* The lead pair of a stat row: same card, bigger figure. */
+.tile.lead-stat{padding:var(--s-5)}
+.tile.lead-stat .v{font-size:var(--t-9)}
+
+/* architecture diagram.
+   One SVG on a fixed 1208-wide viewBox. It scales down to the container and scrolls
+   below 1000px, so the 11px mono sub-labels never shrink into illegibility. */
+.arch-scroll{overflow-x:auto;padding-bottom:var(--s-2);-webkit-overflow-scrolling:touch}
+.arch{display:block;height:auto}
+.arch-h{width:100%;min-width:1000px}
+.arch-v{display:none}
+
+/* Below 900px the wide figure would need roughly three screens of horizontal scroll, so
+   the top-to-bottom figure takes over and the container stops scrolling sideways. Capped
+   at 440px because the figure is drawn at 380 units wide: past that the type outgrows the
+   body text it sits next to. */
+@media (max-width:900px){
+  .arch-scroll{overflow-x:visible}
+  .arch-h{display:none}
+  .arch-v{display:block;width:100%;max-width:440px;margin:0 auto}
+}
+
+/* Boxes. Neutral by default; the fusion point is the one thing the figure is about, so
+   it takes the accent, and the two heads sit one surface higher than ordinary layers. */
+.ax-box rect{fill:var(--hull-2);stroke:var(--line);stroke-width:1}
+.ax-accent rect{fill:var(--accent-tint-soft);stroke:var(--accent-deep)}
+.ax-head rect{fill:var(--hull-3);stroke:var(--line)}
+.ax-t{font:400 13px/1 var(--sans);fill:var(--ink);text-anchor:middle}
+.ax-s{font:400 11px/1 var(--mono);fill:var(--ink-3);text-anchor:middle}
+
+/* The three dashed groups: the pretrained backbone, and one per task branch. */
+.ax-frame{fill:none;stroke:var(--line);stroke-width:1;stroke-dasharray:4 5}
+.ax-frame-k{font:400 10px/1 var(--mono);fill:var(--ink-2);letter-spacing:.1em}
+.ax-frame-n{fill:var(--ink-3);letter-spacing:.04em}
+.ax-cap{font:400 10.5px/1 var(--mono);fill:var(--ink-3)}
+
+/* Connectors. The pyramid levels each head reads ride on their own edge. */
+.ax-edge{fill:none;stroke:var(--ink-3);stroke-width:1.25;stroke-linecap:round;stroke-linejoin:round}
+.ax-tip{fill:none;stroke:var(--ink-3);stroke-width:1.25;stroke-linecap:round;stroke-linejoin:round}
+.ax-edge-k{font:400 10.5px/1 var(--mono);fill:var(--ink-3);text-anchor:middle}
+
+/* Terminal outputs: what a caller actually receives. Quieter than a layer box. */
+.ax-chip rect{fill:var(--hull);stroke:var(--line-soft);stroke-width:1}
+.ax-chip text{font:400 11.5px/1 var(--sans);fill:var(--ink-2);text-anchor:middle}
+
+.flow-note{margin:var(--s-3) 0 0;font-size:var(--t-3);color:var(--ink-3)}
+
+/* console
+   Three columns: how to use it, the frame, the controls. Named areas rather than source
+   order, so a narrow window can drop to two columns and move the instructions below the
+   stage without reordering the markup — the stage and its controls are what a returning
+   user needs side by side, and the instructions are read once. */
+.console{display:grid;grid-template-columns:248px minmax(0,1fr) 296px;grid-template-areas:"guide stage tune";gap:var(--s-4);padding:var(--s-5) 0 var(--s-8);align-items:start}
+.rail{display:flex;flex-direction:column;gap:var(--s-3);position:sticky;top:var(--rail-top)}
+.rail-guide{grid-area:guide}
+.rail-tune{grid-area:tune}
+.stage-col{grid-area:stage;display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s-4);min-width:0}
+/* Numbered instructions. Tabular numerals so the markers line up under each other. */
+.steps{margin:0;padding-left:var(--s-5);font-size:var(--t-3);color:var(--ink-2);line-height:1.55}
+.steps li{margin-bottom:var(--s-2)}
+.steps li:last-child{margin-bottom:0}
+.steps li::marker{font-family:var(--mono);color:var(--ink-3);font-variant-numeric:tabular-nums}
+.steps b{color:var(--ink);font-weight:600}
+.notes{margin:0;padding:0;list-style:none;font-size:var(--t-3);color:var(--ink-2);line-height:1.55}
+.notes li{position:relative;padding-left:var(--s-4);margin-bottom:var(--s-2)}
+.notes li:last-child{margin-bottom:0}
+.notes li:before{content:"";position:absolute;left:0;top:.55em;width:5px;height:5px;border-radius:50%;background:var(--ink-3)}
+.field{margin-bottom:var(--s-4)}
+.field:last-child{margin-bottom:0}
+.field label{display:flex;justify-content:space-between;align-items:baseline;font-size:var(--t-3);color:var(--ink-2);margin-bottom:var(--s-1)}
+.field label .val{font-family:var(--mono);font-variant-numeric:tabular-nums;color:var(--ink)}
+select,input[type=range]{width:100%}
+select{background:var(--hull-2);border:1px solid var(--line);color:var(--ink);border-radius:var(--r-md);padding:var(--s-2);font:inherit;font-size:var(--t-3)}
+input[type=range]{-webkit-appearance:none;appearance:none;height:4px;border-radius:2px;background:var(--hull-3);outline-offset:var(--s-1)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:var(--accent);border:2px solid var(--abyss);cursor:pointer}
+input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--accent);border:2px solid var(--abyss);cursor:pointer}
+.switch{display:flex;align-items:center;gap:var(--s-2);padding:var(--s-1) 0;font-size:var(--t-3);color:var(--ink-2);cursor:pointer}
+.switch input{appearance:none;-webkit-appearance:none;margin:0;width:32px;height:20px;border-radius:var(--r-pill);background:var(--hull-3);border:1px solid var(--line);position:relative;cursor:pointer;flex:0 0 auto;transition:background var(--dur-1) var(--ease),border-color var(--dur-1) var(--ease)}
+.switch input:after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:var(--ink-3);transition:transform var(--dur-1) var(--ease),background var(--dur-1) var(--ease)}
+.switch input:checked{background:var(--accent-tint-strong);border-color:var(--accent-deep)}
+.switch input:checked:after{transform:translateX(12px);background:var(--accent)}
+
+/* stage */
+.seg{display:flex;width:100%;max-width:360px;background:var(--hull-2);border:1px solid var(--line);border-radius:var(--r-md);padding:2px;gap:2px}
+.seg button{flex:1 1 0;min-width:0;white-space:nowrap;text-align:center;border:0;background:transparent;padding:var(--s-2) var(--s-1);border-radius:var(--r-sm);font-size:var(--t-2);color:var(--ink-2);cursor:pointer;transition:background var(--dur-1) var(--ease),color var(--dur-1) var(--ease)}
+.seg button:hover{color:var(--ink)}
+.seg button[aria-pressed="true"]{background:var(--hull-3);color:var(--ink)}
+.stage-wrap{display:grid;gap:var(--s-3)}
+/* Dialog. Out of flow and over everything, so opening the photo chooser costs no layout:
+   the frame behind it does not move by a pixel. */
+.modal-back{position:fixed;inset:0;z-index:50;background:var(--scrim);display:flex;align-items:center;justify-content:center;padding:var(--s-6)}
+.modal{width:min(720px,100%);max-height:calc(100vh - var(--s-8));overflow:auto;background:var(--hull);border:1px solid var(--line);border-radius:var(--r-xl);box-shadow:0 24px 64px rgba(0,0,0,.5)}
+.modal:focus{outline:none}
+.modal-h{display:flex;align-items:center;justify-content:space-between;gap:var(--s-3);padding:var(--s-3) var(--s-4);border-bottom:1px solid var(--line-soft)}
+.modal-h h2{font-size:var(--t-6)}
+.modal-b{padding:var(--s-4);display:grid;gap:var(--s-4)}
+/* Inside the dialog there is room to wrap, so the frames read as a set rather than as a
+   strip that has to be scrolled sideways to see the end of. */
+.chooser-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(124px,1fr));gap:var(--s-2)}
+/* JODD frames are 480x360, 480x270 and 480x320, so the pictures in a row are genuinely
+   different heights. Pushing the caption to the bottom of the card lines the captions up
+   without cropping or stretching a single frame. */
+.chooser-grid .thumb{width:auto;display:flex;flex-direction:column}
+.chooser-grid .thumb .t-cap{margin-top:auto}
+.canvas-box{position:relative;background:var(--canvas-bg);border:1px solid var(--line-soft);border-radius:var(--r-lg);overflow:hidden}
+/* Height-capped stage: centre it, since its max-width is now smaller than the column. */
+.canvas-box.fit{margin-inline:auto}
+/* The stage accepts a dragged file anywhere on it, not just on a dashed box. */
+.stage-wrap.over .canvas-box{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.canvas-box canvas{display:block;width:100%;height:auto;aspect-ratio:4 / 3 /* fallback; set inline per frame */}
+/* The signature: the frame's own slug, set over the image like the ROV's burned-in
+   telemetry. No tracking — this is 11px text, and tracking only makes it harder to read. */
+.canvas-cap{position:absolute;left:var(--s-2);bottom:var(--s-2);background:var(--caption-bg);border:1px solid var(--line-soft);border-radius:var(--r-sm);padding:var(--s-1) var(--s-2);font-family:var(--mono);font-size:var(--t-1);color:var(--ink-2)}
+.compare{display:grid;grid-template-columns:1fr 1fr;gap:var(--s-3)}
+.drop{border:1px dashed var(--line);border-radius:var(--r-lg);padding:var(--s-5);text-align:center;background:var(--hull);transition:border-color var(--dur-1) var(--ease),background var(--dur-1) var(--ease)}
+.drop.over{border-color:var(--accent);background:var(--accent-tint-faint)}
+.drop h3{font-size:var(--t-5);margin-bottom:var(--s-1)}
+.drop p{margin:0;color:var(--ink-3);font-size:var(--t-3)}
+.drop-row{display:flex;align-items:center;justify-content:center;gap:var(--s-3);flex-wrap:wrap;margin-top:var(--s-3)}
+.thumb{flex:0 0 auto;width:124px;border:1px solid var(--line-soft);border-radius:var(--r-md);overflow:hidden;background:var(--hull);cursor:pointer;padding:0;text-align:left;transition:border-color var(--dur-1) var(--ease)}
+.thumb:hover{border-color:var(--line)}
+.thumb[aria-pressed="true"]{border-color:var(--accent)}
+.thumb canvas{display:block;width:100%;height:auto;aspect-ratio:4 / 3 /* fallback; set inline per frame */}
+/* Two lines, always. A one-line slug beside a two-line one gave the cards in a single
+   row different heights, which is the first thing the eye catches in a strip. */
+.thumb .t-cap{padding:var(--s-1) var(--s-2);font-family:var(--mono);font-size:var(--t-1);line-height:1.4;color:var(--ink-3);height:calc(var(--t-1) * 1.4 * 2 + var(--s-2));display:flex;align-items:flex-start}
+/* Progress scales on the X axis rather than animating width, which stutters. */
+.progress{height:4px;border-radius:2px;background:var(--hull-3);overflow:hidden}
+.progress i{display:block;height:100%;width:100%;transform-origin:left center;background:var(--accent);transition:transform var(--dur-2) linear}
+.run-row{display:flex;align-items:center;gap:var(--s-3);flex-wrap:wrap}
+.stageline{display:flex;align-items:center;gap:var(--s-1);font-family:var(--mono);font-size:var(--t-1);color:var(--ink-3)}
+.stageline .sep{display:inline-flex;color:var(--ink-3);opacity:.6}
+.stageline .done{color:var(--good)}
+.stageline .now{color:var(--accent)}
+
+/* results */
+.verdict{display:flex;align-items:baseline;gap:var(--s-3);flex-wrap:wrap}
+/* The top-1 class is the single figure that matters here, so it carries the accent. */
+.verdict .top1{font-family:var(--display);font-size:var(--t-7);font-weight:500;color:var(--accent);letter-spacing:-.015em}
+.verdict .top1 small{font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:var(--t-3);font-weight:400;color:var(--ink-2);margin-left:var(--s-2)}
+.bars{display:flex;flex-direction:column;gap:var(--s-2)}
+.bar-row{display:grid;grid-template-columns:132px minmax(0,1fr) 52px;align-items:center;gap:var(--s-3)}
+.bar-row .lab{font-size:var(--t-3);color:var(--ink-2);text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar-track{background:var(--hull-2);border-radius:0 4px 4px 0;height:8px;overflow:hidden}
+.bar-fill{display:block;height:8px;border-radius:0 4px 4px 0;background:var(--steel)}
+.bar-row .num{font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:var(--t-2);color:var(--ink-2);text-align:right}
+table.data{width:100%;border-collapse:collapse;font-size:var(--t-3)}
+/* Sentence case. A tracked uppercase column head renders mIoU as MIOU. */
+table.data th{text-align:left;font-family:var(--mono);font-size:var(--t-2);color:var(--ink-3);font-weight:400;padding:0 var(--s-2) var(--s-2) 0;border-bottom:1px solid var(--line-soft)}
+table.data td{padding:var(--s-2) var(--s-2) var(--s-2) 0;border-bottom:1px solid var(--line-soft);color:var(--ink-2)}
+table.data tr:last-child td{border-bottom:0}
+table.data tbody tr.hot{background:var(--hull-3)}
+table.data td.n{font-family:var(--mono);font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.sw{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:var(--s-2)}
+.share{display:flex;gap:2px;height:12px;border-radius:3px;overflow:hidden;margin-bottom:var(--s-3)}
+.share i{display:block;height:100%}
+.legend{display:flex;flex-direction:column;gap:var(--s-2)}
+.legend div{display:flex;align-items:center;font-size:var(--t-3);color:var(--ink-2)}
+.legend .lg-n{margin-left:auto;font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:var(--t-2)}
+.empty{color:var(--ink-3);font-size:var(--t-3);padding:var(--s-3) 0}
+/* Placeholder card: wraps one Empty (which has no className prop) at the idle results slot only. */
+.empty-card{border:1px dashed var(--line-soft);border-radius:var(--r-xl);padding:var(--s-5);text-align:center}
+.empty-card .empty{padding:0}
+
+/* ---- Component library additions ---- */
+
+/* Focus ring: base.css gives every :focus-visible a 4px radius; restore each control's own. */
+.btn:focus-visible{border-radius:var(--r-md)}
+.pill:focus-visible{border-radius:var(--r-pill)}
+.switch input:focus-visible{border-radius:var(--r-pill)}
+input[type=range]:focus-visible{border-radius:2px}
+.seg button:focus-visible{border-radius:var(--r-sm)}
+.thumb:focus-visible{border-radius:var(--r-md)}
+
+/* TopKChart: the top-1 row is the one highlight in the chart. Everything else is a
+   neutral step, so the ranking reads without a second colour competing. */
+.bar-row.ours .lab{font-weight:500;color:var(--ink)}
+.bar-fill.first,.bar-fill.hl{background:var(--accent)}
+
+/* Instance table: right-aligned headers, keyboard focus on rows */
+table.data th.n{text-align:right}
+table.data tbody tr:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;background:var(--hull-3);border-radius:0}
+
+/* ShareBar: neutral remainder segment and its legend swatch */
+.share i.bg,.sw.bg{background:var(--hull-3)}
+
+/* ---- Code blocks ----
+   Long preformatted blocks scroll inside themselves rather than widening the page, which
+   would otherwise overflow a narrow viewport. */
+pre{max-width:100%;overflow-x:auto;background:var(--hull-2);border:1px solid var(--line-soft);border-radius:var(--r-md);padding:var(--s-4);margin:var(--s-4) 0;font:400 var(--t-2)/1.6 var(--mono);color:var(--ink-2);-webkit-overflow-scrolling:touch}
+code{font-family:var(--mono);font-size:.94em;color:var(--ink)}
+pre code{font-size:inherit;color:inherit;background:none;padding:0}
+:not(pre)>code{background:var(--hull-2);border:1px solid var(--line-soft);border-radius:4px;padding:1px var(--s-1)}
+
+/* ---- Narrow-width containment ----
+   Wide tables scroll inside themselves rather than widening the page, and the nav wraps
+   onto its own row instead of forcing a horizontal scrollbar. */
+@media (max-width:700px){
+  table.data{display:block;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+}
+@media (max-width:560px){
+  nav.links{margin-left:0;width:100%;flex-wrap:wrap;gap:2px}
+  nav.links a{padding:var(--s-1) var(--s-2);font-size:var(--t-3)}
+  .bar-in{gap:var(--s-3)}
+  /* Panel header with an action: the action takes its own row, flush left under the title. */
+  .panel-h .act{margin-left:0;flex-basis:100%}
+}
+
+.mark{color:var(--accent);text-decoration:none;cursor:help;font-size:var(--t-3)}
+.flow-note .mark{margin-right:2px;cursor:auto}
